@@ -1,0 +1,8 @@
+[
+  {
+    "label": "Run Love2D",
+    "command": "love .",
+    "use_pty": true,
+    "scope": "workspace"
+  }
+]
