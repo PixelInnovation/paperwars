@@ -34,7 +34,7 @@ function vecMath.cross(a, b)
 end
 
 function vecMath.normalize(v)
-    local len = v:lenth()
+    local len = v:length()
     if len == 0 then return vec3.new(0,0,0) end
     return v / len
 end
@@ -47,8 +47,8 @@ function vecMath.triNormal(tri)
     return vecMath.normalize(n)
 end
 
-function vecMath:setInverseProjectionMatrix(render, fov, near, far)
-    local aspect = render.W / render.H
+function vecMath.setInverseProjectionMatrix(fov, near, far)
+    local aspect = love.graphics.getWidth() / love.graphics.getHeight()
     local scale = 1.0 / math.tan(math.rad(fov) * 0.5)
 
     local M = {
@@ -70,14 +70,14 @@ function vecMath:setInverseProjectionMatrix(render, fov, near, far)
     return M
 end
 
-function vecMath:setProjectionMatrix(render, fov, near, far)
+function vecMath.setProjectionMatrix(fov, near, far)
     local M = {
         0,0,0,0,
         0,0,0,0,
         0,0,0,0,
         0,0,0,0
     }
-    local aspect = render.W / render.H
+    local aspect = love.graphics.getWidth() / love.graphics.getHeight()
     local scale = 1.0 / math.tan(math.rad(fov) * 0.5)
 
     M[1] = scale / aspect
@@ -94,7 +94,7 @@ function vecMath:setProjectionMatrix(render, fov, near, far)
     M[10] = 0
     M[11] = -(far + near) / (far - near)
     M[12] = -1
-    
+
     M[13] = 0
     M[14] = 0
     M[15] = -(2 * far * near) / (far - near)
@@ -102,10 +102,10 @@ function vecMath:setProjectionMatrix(render, fov, near, far)
     return M
 end
 
-function vecMath:transformMatrix(model)
-    local roX, roY, roZ = model.rotation[1], model.rotation[2], model.rotation[3]
-    local tX, tY, tZ = model.position[1], model.position[2], model.position[3]
-    local sX, sY, sZ = model.scale[1], model.scale[2], model.scale[3] 
+function vecMath.transformMatrix(model)
+    local roX, roY, roZ = model.rotation.x, model.rotation.y, model.rotation.z
+    local tX, tY, tZ = model.position.x, model.position.y, model.position.z
+    local sX, sY, sZ = model.scale.x, model.scale.y, model.scale.z
 
     local rotX = {
         1, 0, 0, 0,
@@ -113,35 +113,35 @@ function vecMath:transformMatrix(model)
         0, -math.sin(-roX), math.cos(-roX), 0,
         0, 0, 0, 1
     }
-    
+
     local rotY = {
         math.cos(-roY), 0, -math.sin(-roY), 0,
         0, 1, 0, 0,
         math.sin(-roY), 0, math.cos(-roY), 0,
         0, 0, 0, 1
     }
-    
+
     local rotZ = {
         math.cos(-roZ), math.sin(-roZ), 0, 0,
         -math.sin(-roZ), math.cos(-roZ), 0, 0,
         0, 0, 1, 0,
         0, 0, 0, 1
     }
-    
+
     local move = {
         1, 0, 0, tX,
         0, 1, 0, tY,
         0, 0, 1, tZ,
         0, 0, 0, 1
     }
-    
+
     local scale = {
         sX, 0, 0, 0,
         0, sY, 0, 0,
         0, 0, sZ, 0,
         0, 0, 0, 1
     }
-    
+
     --transform = multiplyMat4(rotZ, multiplyMat4(rotX, multiplyMat4(rotY, multiplyMat4(move, scale))))
     local transform = vecMath:multiplyMat4(
         move,
@@ -167,21 +167,21 @@ function vecMath.viewMatrix(p, r)
         0, -math.sin(-rot[1]), math.cos(-rot[1]), 0,
         0, 0, 0, 1
     }
-    
+
     local invY = {
         math.cos(-rot[2]), 0, -math.sin(-rot[2]), 0,
         0, 1, 0, 0,
         math.sin(-rot[2]), 0, math.cos(-rot[2]), 0,
         0, 0, 0, 1
     }
-    
+
     local invZ = {
         math.cos(-rot[3]), math.sin(-rot[3]), 0, 0,
         -math.sin(-rot[3]), math.cos(-rot[3]), 0, 0,
         0, 0, 1, 0,
         0, 0, 0, 1
     }
-    
+
     local translate = {
         1, 0, 0, -pos[1],
         0, 1, 0, -pos[2],
@@ -201,21 +201,21 @@ function vecMath.invViewMatrix(p, r)
         0, -math.sin(-rot[1]), math.cos(-rot[1]), 0,
         0, 0, 0, 1
     }
-    
+
     local invY = {
         math.cos(-rot[2]), 0, -math.sin(-rot[2]), 0,
         0, 1, 0, 0,
         math.sin(-rot[2]), 0, math.cos(-rot[2]), 0,
         0, 0, 0, 1
     }
-    
+
     local invZ = {
         math.cos(-rot[3]), math.sin(-rot[3]), 0, 0,
         -math.sin(-rot[3]), math.cos(-rot[3]), 0, 0,
         0, 0, 1, 0,
         0, 0, 0, 1
     }
-    
+
     local translate = {
         1, 0, 0, -pos[1],
         0, 1, 0, -pos[2],
@@ -232,7 +232,27 @@ function vecMath.multiplyMat4Vec3(mat, v)
     local y = vec[1] * mat[5]  + vec[2] * mat[6]  + vec[3] * mat[7]  + vec[4] * mat[8]
     local z = vec[1] * mat[9]  + vec[2] * mat[10] + vec[3] * mat[11] + vec[4] * mat[12]
     local w = vec[1] * mat[13] + vec[2] * mat[14] + vec[3] * mat[15] + vec[4] * mat[16]
-    return vec3.new(x,y,z)
+    return vec3.new(x,y,z), w
+end
+
+function vecMath.project(pos, viewMat, projMat, w, h)
+    local vPos, vw = vecMath.multiplyMat4Vec3(viewMat, pos)
+
+    local vec = {vPos.x, vPos.y, vPos.z, vw}
+    local px = vec[1] * projMat[1]  + vec[2] * projMat[2]  + vec[3] * projMat[3]  + vec[4] * projMat[4]
+    local py = vec[1] * projMat[5]  + vec[2] * projMat[6]  + vec[3] * projMat[7]  + vec[4] * projMat[8]
+    local pz = vec[1] * projMat[9]  + vec[2] * projMat[10] + vec[3] * projMat[11] + vec[4] * projMat[12]
+    local pw = vec[1] * projMat[13] + vec[2] * projMat[14] + vec[3] * projMat[15] + vec[4] * projMat[16]
+
+    if pw ~= 0 then
+        px = px / pw
+        py = py / pw
+        pz = pz / pw
+    end
+
+    local sx = (px + 1) * 0.5 * w
+    local sy = (-py + 1) * 0.5 * h
+    return sx, sy, pz
 end
 
 function vecMath.makeOrthoMatrix(left, right, bottom, top, near, far)
@@ -259,7 +279,7 @@ function vecMath.copyMat4(m)
     return n
 end
 
-local function vectorToEuler(dir)
+function vecMath.vectorToEuler(dir)
     local x, y, z = -dir.x, dir.y, -dir.z
 
     local yaw = math.atan2(x, -z)
@@ -271,47 +291,47 @@ local function vectorToEuler(dir)
     return pitch, yaw, roll
 end
 
-function vecMath.sunDirMatrix(sunLight, shadowDist)
-    local x, y, z = vectorToEuler(sunLight)
+-- function vecMath.sunDirMatrix(sunLight, shadowDist)
+--     local x, y, z = vectorToEuler(sunLight)
 
-    local invX = {
-        1, 0, 0, 0,
-        0, math.cos(-x), math.sin(-x), 0,
-        0, -math.sin(-x), math.cos(-x), 0,
-        0, 0, 0, 1
-    }
-    
-    local invY = {
-        math.cos(-y), 0, -math.sin(-y), 0,
-        0, 1, 0, 0,
-        math.sin(-y), 0, math.cos(-y), 0,
-        0, 0, 0, 1
-    }
-    
-    local invZ = {
-        math.cos(-z), math.sin(-z), 0, 0,
-        -math.sin(-z), math.cos(-z), 0, 0,
-        0, 0, 1, 0,
-        0, 0, 0, 1
-    }
-    
-    local translate = {
-        1, 0, 0, -camera.position.x,
-        0, 1, 0, -camera.position.y,
-        0, 0, 1, -camera.position.z,
-        0, 0, 0, 1
-    }
+--     local invX = {
+--         1, 0, 0, 0,
+--         0, math.cos(-x), math.sin(-x), 0,
+--         0, -math.sin(-x), math.cos(-x), 0,
+--         0, 0, 0, 1
+--     }
 
-    local zoom = 1/shadowDist -- >1 zooms out, <1 zooms in
+--     local invY = {
+--         math.cos(-y), 0, -math.sin(-y), 0,
+--         0, 1, 0, 0,
+--         math.sin(-y), 0, math.cos(-y), 0,
+--         0, 0, 0, 1
+--     }
 
-    local scale = {
-        zoom,0,0,0,
-        0,zoom,0,0,
-        0,0,zoom,0,
-        0,0,0,1
-    }
+--     local invZ = {
+--         math.cos(-z), math.sin(-z), 0, 0,
+--         -math.sin(-z), math.cos(-z), 0, 0,
+--         0, 0, 1, 0,
+--         0, 0, 0, 1
+--     }
 
-    return vecMath:multiplyMat4(scale, vecMath:multiplyMat4(invZ, vecMath:multiplyMat4(invX, vecMath:multiplyMat4(invY, translate))))
-end
+--     local translate = {
+--         1, 0, 0, -camera.position.x,
+--         0, 1, 0, -camera.position.y,
+--         0, 0, 1, -camera.position.z,
+--         0, 0, 0, 1
+--     }
+
+--     local zoom = 1/shadowDist -- >1 zooms out, <1 zooms in
+
+--     local scale = {
+--         zoom,0,0,0,
+--         0,zoom,0,0,
+--         0,0,zoom,0,
+--         0,0,0,1
+--     }
+
+--     return vecMath:multiplyMat4(scale, vecMath:multiplyMat4(invZ, vecMath:multiplyMat4(invX, vecMath:multiplyMat4(invY, translate))))
+-- end
 
 return vecMath

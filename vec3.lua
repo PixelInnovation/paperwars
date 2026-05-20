@@ -37,7 +37,11 @@ function v.__div(a, b)
 end
 
 function v:length()
-    return math.sqrt(self.x^2 + self.y^2 + self.z^2)
+    return math.sqrt(self.x ^ 2 + self.y ^ 2 + self.z ^ 2)
+end
+
+function v:flat()
+    return {self.x, self.y, self.z}
 end
 
 return v
